@@ -144,8 +144,8 @@ def test_camofox_liga_sob_demanda_e_fecha_so_o_que_abriu(monkeypatch, ativo, fal
         comandos.append(cmd[2])
         return SimpleNamespace(returncode=0 if ativo else 3)
 
-    def health(_metodo, _caminho, *, timeout):
-        consultas.append(timeout)
+    def health(_metodo, caminho, *, timeout=90):
+        consultas.append((caminho, timeout))
         if len(consultas) == 1:
             raise urllib.error.URLError("ainda iniciando")
         return {"ok": True}
@@ -154,10 +154,10 @@ def test_camofox_liga_sob_demanda_e_fecha_so_o_que_abriu(monkeypatch, ativo, fal
     monkeypatch.setattr(camofox, "api", health)
     monkeypatch.setattr(camofox.time, "sleep", lambda _s: None)
     if falha:
-        with pytest.raises(ValueError), camofox.durante_coleta():
+        with pytest.raises(ValueError), camofox.durante_coleta("teste"):
             raise ValueError("coleta falhou")
     else:
-        with camofox.durante_coleta():
+        with camofox.durante_coleta("teste"):
             pass
     assert comandos == (["is-active"] if ativo else ["is-active", "start", "stop"])
-    assert consultas == [2, 2]
+    assert consultas == [('/health', 2), ('/health', 2)] + ([] if ativo else [('/sessions/teste/storage_state', 90)])
