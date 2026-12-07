@@ -4,7 +4,7 @@ from datetime import date
 import pytest
 
 from conftest import criar_lead
-from mfl import db, ig, score
+from mfl import camofox, db, ig, score
 
 HOJE = date(2026, 11, 24)
 RECENTE, ANTIGO = "DgImMOugWvN", "C0aaaaaaaaa"  # 24/11/2026 e 2023
@@ -131,3 +131,33 @@ def test_visita_reabre_a_aba_quando_o_camofox_reinicia(monkeypatch):
     monkeypatch.setattr(ig, "_api", api)
     assert ig.visitar("casa") == {"ok": True}
     assert [m for m, _ in chamadas].count("DELETE") == 2  # fechou a aba perdida e a boa
+
+
+@pytest.mark.parametrize("ativo,falha", [(False, False), (False, True), (True, False)])
+def test_camofox_liga_sob_demanda_e_fecha_so_o_que_abriu(monkeypatch, ativo, falha):
+    import urllib.error
+    from types import SimpleNamespace
+
+    comandos, consultas = [], []
+
+    def systemctl(cmd, **_kwargs):
+        comandos.append(cmd[2])
+        return SimpleNamespace(returncode=0 if ativo else 3)
+
+    def health(_metodo, _caminho, *, timeout):
+        consultas.append(timeout)
+        if len(consultas) == 1:
+            raise urllib.error.URLError("ainda iniciando")
+        return {"ok": True}
+
+    monkeypatch.setattr(camofox.subprocess, "run", systemctl)
+    monkeypatch.setattr(camofox, "api", health)
+    monkeypatch.setattr(camofox.time, "sleep", lambda _s: None)
+    if falha:
+        with pytest.raises(ValueError), camofox.durante_coleta():
+            raise ValueError("coleta falhou")
+    else:
+        with camofox.durante_coleta():
+            pass
+    assert comandos == (["is-active"] if ativo else ["is-active", "start", "stop"])
+    assert consultas == [2, 2]

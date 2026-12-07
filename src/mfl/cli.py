@@ -13,7 +13,7 @@ import structlog
 import typer
 from dotenv import load_dotenv
 
-from mfl import bairros, cadencia, cnpj_baixar, cnpj_etl, cnpj_icp, db, ig, maps, ops, resolve, score, evolution, export, log, ui, webhook, whatsapp
+from mfl import bairros, cadencia, camofox, cnpj_baixar, cnpj_etl, cnpj_icp, db, ig, maps, ops, resolve, score, evolution, export, log, ui, webhook, whatsapp
 from mfl.fone import de_jid, para_e164
 
 app = typer.Typer(no_args_is_help=True)
@@ -251,8 +251,9 @@ def cmd_ig(limite: int = typer.Option(ig.POR_DIA, help="Perfis nesta execução 
     if retomar:
         con.execute("DELETE FROM estado WHERE chave='ig_checkpoint'")
         con.commit()
-    if ig.rodar(con, date.today(), limite)["perfis"]:
-        score.recalcular(con, date.today())
+    with camofox.durante_coleta():
+        if ig.rodar(con, date.today(), limite)["perfis"]:
+            score.recalcular(con, date.today())
 
 
 @app.command("backup")
@@ -290,8 +291,9 @@ def cmd_ig_diario() -> None:
     con = db.conectar()
     with ops.job(con, "ig"):
         ig.extrair_handles(con)
-        if ig.rodar(con, date.today())["perfis"]:
-            score.recalcular(con, date.today())
+        with camofox.durante_coleta():
+            if ig.rodar(con, date.today())["perfis"]:
+                score.recalcular(con, date.today())
 
 
 @app.command("cnpj-mensal")
