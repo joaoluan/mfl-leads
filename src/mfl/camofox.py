@@ -20,7 +20,7 @@ def api(metodo: str, caminho: str, corpo: dict | None = None, *, timeout: int = 
 
 
 @contextmanager
-def durante_coleta():
+def durante_coleta(usuario: str):
     """Liga o serviço sob demanda e só o desliga se esta coleta o iniciou."""
     servico = "camofox.service"
     iniciado = subprocess.run(["systemctl", "--user", "is-active", "--quiet", servico]).returncode != 0
@@ -39,4 +39,12 @@ def durante_coleta():
         yield
     finally:
         if iniciado:
-            subprocess.run(["systemctl", "--user", "stop", servico], check=True)
+            try:
+                # O export salva os cookies antes do SIGTERM; o checkpoint no shutdown pode chegar tarde.
+                try:
+                    api("GET", f"/sessions/{usuario}/storage_state")
+                except urllib.error.HTTPError as erro:
+                    if erro.code != 404:  # sem perfis visitados, não há sessão para salvar
+                        raise
+            finally:
+                subprocess.run(["systemctl", "--user", "stop", servico], check=True)
