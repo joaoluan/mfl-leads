@@ -53,6 +53,12 @@ h2 { font-size:16px; font-weight:700; margin:32px 0 10px; text-wrap:balance; }
 .faixa.ok { background:var(--bom); color:var(--bom-texto); border-left-color:currentColor; }
 .cartao { background:var(--cartao); border:1px solid var(--linha); border-radius:10px; padding:16px 18px; margin-bottom:12px; min-width:0; }
 .vazio { text-align:center; padding:40px 16px; color:var(--suave); }
+details.ajuda { margin:10px 0 16px; color:var(--suave); font-size:13px; }
+details.ajuda summary { cursor:pointer; width:fit-content; color:var(--tinta); }
+details.ajuda p { max-width:80ch; margin:8px 0; }
+details.bloco { margin-top:24px; border-top:1px solid var(--linha); padding-top:10px; }
+details.bloco summary { cursor:pointer; font-size:16px; font-weight:700; width:fit-content; }
+details.bloco table, details.bloco .acoes { margin-top:12px; }
 
 /* Comanda: canhoto com etapa e score, picote, corpo com o texto. */
 .comanda { display:grid; grid-template-columns:96px minmax(0, 1fr); background:var(--cartao); border:1px solid var(--linha);
