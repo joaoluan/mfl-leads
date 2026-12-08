@@ -8,6 +8,7 @@ import time
 import uuid
 from datetime import date, datetime
 from pathlib import Path
+from urllib.error import HTTPError
 
 import structlog
 import typer
@@ -290,13 +291,21 @@ def cmd_cnpj_mensal() -> None:
         return
     with ops.job(con, "cnpj"):
         try:
-            cnpj_baixar.listar(mes)
-        except (RuntimeError, OSError) as erro:  # ainda não publicado: o timer tenta de novo amanhã
+            arquivos = cnpj_baixar.listar(mes)
+        except HTTPError as erro:
+            if erro.code != 404:
+                raise
+            con.execute("INSERT OR REPLACE INTO estado VALUES ('cnpj_aguardando', ?, ?)", (mes, db.agora()))
+            con.commit()
             logger.info("cnpj_mes_indisponivel", mes=mes, erro=str(erro))
             return
-        cmd_cnpj_baixar(mes)
-        cmd_cnpj_etl(mes, manter_zips=False)
+        pasta = db.RAIZ / "data" / "cnpj" / "raw" / mes
+        cnpj_baixar.baixar(mes, pasta, arquivos)
+        cmd_cnpj_etl(mes, manter_zips=True)
         cmd_cnpj_icp()
         score.recalcular(con, date.today())
         con.execute("INSERT OR REPLACE INTO estado VALUES ('cnpj_mes', ?, ?)", (mes, db.agora()))
+        con.execute("DELETE FROM estado WHERE chave='cnpj_aguardando'")
         con.commit()
+        for zip_ in pasta.glob("*.zip"):
+            zip_.unlink()

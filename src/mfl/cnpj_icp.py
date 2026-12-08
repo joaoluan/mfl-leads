@@ -72,12 +72,41 @@ def ingerir(con: sqlite3.Connection, linhas: list[dict], url: str) -> dict[str, 
 
     shortcut: lead que saiu do recorte (baixado, mudou de CNAE) não é descartado aqui; tratar na atualização mensal.
     """
-    contagem = {"novos": 0, "repetidos": 0}
+    contagem = {"novos": 0, "atualizados": 0, "repetidos": 0}
     momento = agora()
     for n, l in enumerate(linhas, start=1):
         raw = json.dumps(l, ensure_ascii=False, sort_keys=True, default=str)
-        if con.execute("SELECT 1 FROM source_record WHERE source='cnpj' AND source_key=?", (l["cnpj"],)).fetchone():
+        anterior = con.execute("SELECT entity_id, raw_json, hash FROM source_record WHERE source='cnpj' AND source_key=?",
+                               (l["cnpj"],)).fetchone()
+        digest = hashlib.sha256(raw.encode()).hexdigest()
+        if anterior and anterior["hash"] == digest:
             contagem["repetidos"] += 1
+            continue
+        if anterior:
+            antigo = json.loads(anterior["raw_json"])
+            lead = con.execute("SELECT * FROM entity WHERE entity_id=?", (anterior["entity_id"],)).fetchone()
+            # Só troca campos que ainda refletem a Receita; preserva correções manuais e do Maps.
+            campos = {
+                "nome": (antigo["fantasia"] or f"CNPJ {l['cnpj']}", l["fantasia"] or f"CNPJ {l['cnpj']}"),
+                "fantasia": (antigo["fantasia"], l["fantasia"]),
+                "cnae": (antigo["cnae"], l["cnae"]),
+                "categoria": ((antigo["cnae_descricao"] or "").lower() or None,
+                              (l["cnae_descricao"] or "").lower() or None),
+                "municipio": (antigo["municipio"], l["municipio"]),
+                "bairro": (antigo["bairro"], l["bairro"]),
+                "cep": (antigo["cep"], l["cep"]),
+                "endereco": (antigo["endereco"], l["endereco"]),
+            }
+            if lead:
+                mudancas = {campo: novo for campo, (velho, novo) in campos.items() if lead[campo] == velho and velho != novo}
+                if mudancas:
+                    con.execute(f"UPDATE entity SET {', '.join(f'{c}=?' for c in mudancas)}, atualizado_em=? WHERE entity_id=?",
+                                (*mudancas.values(), momento, anterior["entity_id"]))
+            con.execute("UPDATE source_record SET raw_json=?, url=?, captured_at=?, hash=? WHERE source='cnpj' AND source_key=?",
+                        (raw, url, momento, digest, l["cnpj"]))
+            contagem["atualizados"] += 1
+            if n % LOTE == 0:
+                con.commit()
             continue
         existente = con.execute("SELECT entity_id FROM entity WHERE cnpj=?", (l["cnpj"],)).fetchone()
         entity_id = existente[0] if existente else str(uuid.uuid4())
@@ -94,7 +123,7 @@ def ingerir(con: sqlite3.Connection, linhas: list[dict], url: str) -> dict[str, 
         con.execute(
             "INSERT INTO source_record (source, source_key, entity_id, raw_json, url, captured_at, hash)"
             " VALUES ('cnpj',?,?,?,?,?,?)",
-            (l["cnpj"], entity_id, raw, url, momento, hashlib.sha256(raw.encode()).hexdigest()),
+            (l["cnpj"], entity_id, raw, url, momento, digest),
         )
         contagem["novos"] += 1
         if n % LOTE == 0:
