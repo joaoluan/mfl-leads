@@ -283,13 +283,22 @@ def criar_app(caminho_db: Path | None = None) -> Flask:
 
     @app.get("/coleta")
     def coleta() -> str:
-        cidade = request.args.get("cidade") or "Porto Alegre"
+        pendentes = controle.pendentes_maps(con(), hoje())
+        ordem_cidades = list(dict.fromkeys(info["municipio"] for _, info in pendentes))
+        cidade = request.args.get("cidade") or (ordem_cidades[0] if ordem_cidades else "Porto Alegre")
         log = request.args.get("log") if request.args.get("log") in controle.LOGS else "maps"
         cidades, lista = controle.progresso_maps(con(), cidade)
+        posicao = {nome: i for i, nome in enumerate(ordem_cidades)}
+        cidades.sort(key=lambda c: (posicao.get(c["nome"], len(posicao)), c["nome"]))
+        for c in cidades:
+            c["pendentes"] = sum(info["municipio"] == c["nome"] for _, info in pendentes)
         rotinas = controle.rotinas(con())
+        base_cnpj = con().execute("SELECT valor FROM estado WHERE chave='cnpj_mes'").fetchone()
         registros_maps = controle.registros("maps")
         resumo_maps = controle.resumo_maps(con(), registros_maps)
         return render_template("coleta.html", rotinas=rotinas, cidades=cidades, cidade=cidade, bairros_cidade=lista,
+                               proximo_mapa=pendentes[0][1] if pendentes else None,
+                               base_cnpj=base_cnpj[0] if base_cnpj else None,
                                log=log, logs=controle.LOGS,
                                eventos=controle.eventos(log, dados=registros_maps if log == "maps" else None),
                                resumo_maps=resumo_maps,

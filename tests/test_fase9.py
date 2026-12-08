@@ -75,6 +75,23 @@ def test_faixa_de_rotina_com_erro(con, tmp_path):
     assert "bairros com falha: centro" in cliente.get("/coleta").get_data(as_text=True)
 
 
+def test_coleta_abre_na_proxima_cidade_e_preserva_escolha_manual(con, tmp_path, monkeypatch):
+    todos = {"poa": {"municipio": "Porto Alegre", "nome": "Centro"},
+             "nh": {"municipio": "Novo Hamburgo", "nome": "Centro NH"}}
+    monkeypatch.setattr(controle.bairros, "carregar", lambda: todos)
+    con.execute("INSERT INTO estado VALUES ('maps:poa', ?, ?)", (db.agora()[:10], db.agora()))
+    con.execute("INSERT INTO estado VALUES ('cnpj_mes', '2026-11', datetime('now'))")
+    con.commit()
+    cliente = ui.criar_app(tmp_path / "t.db").test_client()
+    pagina = cliente.get("/coleta").get_data(as_text=True)
+    assert '<h3 id="titulo-cidade" style="margin-top:0">Novo Hamburgo</h3>' in pagina
+    assert "Próximo bairro na fila automática:</b> Centro NH (Novo Hamburgo)" in pagina
+    assert "Última base importada: 11/2026" in pagina
+    selecionada = cliente.get("/coleta?cidade=Porto+Alegre").get_data(as_text=True)
+    assert '<h3 id="titulo-cidade" style="margin-top:0">Porto Alegre</h3>' in selecionada
+    assert "Próximo bairro na fila automática:</b> Centro NH (Novo Hamburgo)" in selecionada
+
+
 def test_noite_do_maps_revisita_por_rendimento_horario_e_bloqueio(con, monkeypatch):
     from datetime import timedelta
     from mfl import cli
@@ -87,7 +104,7 @@ def test_noite_do_maps_revisita_por_rendimento_horario_e_bloqueio(con, monkeypat
         con.execute("INSERT INTO estado VALUES (?,?,?)", (f"maps_rende:{chave}", str(lugares), "x"))
     con.commit()
     # d nunca raspado vem primeiro; a rendeu e venceu (45 d); b veio vazio e ainda não venceu (120 d); c venceu
-    assert [k for k, _ in cli.pendentes_maps(con, hoje)] == ["d", "a", "c"]
+    assert [k for k, _ in controle.pendentes_maps(con, hoje)] == ["d", "a", "c"]
 
     rodados = []
     def falso(chave, info):
