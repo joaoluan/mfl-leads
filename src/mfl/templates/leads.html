@@ -6,18 +6,20 @@
 .filtros label.campo { min-width:0; }
 .filtros input[type=search] { width:220px; } .filtros input[name=bairro] { width:150px; }
 .filtros .marca { display:inline-flex; gap:6px; align-items:center; padding-bottom:9px; }
+.filtros details { flex-basis:100%; margin:0; }
+.filtros-extras { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; margin-top:10px; }
 .paginas { display:flex; gap:10px; align-items:center; justify-content:flex-end; margin-top:14px; }
 td .fontes { font-size:12px; color:var(--suave); }
 @media (max-width:760px) { .filtros input[type=search], .filtros input[name=bairro] { width:100%; } .filtros label.campo { flex:1 1 45%; } }
 </style>
 <div class="topo">
   <h1>Leads</h1>
-  <span class="suave"><b>{{ "{:,}".format(total).replace(",", ".") }}</b> lead(s){% if filtros %} com esses filtros{% endif %}</span>
+  <span class="suave"><b>{{ "{:,}".format(total).replace(",", ".") }}</b> {{ 'lead' if total == 1 else 'leads' }}{% if filtros %} com esses filtros{% endif %}</span>
 </div>
 
-{% if sem_telefone %}<div class="faixa">{{ "{:,}".format(sem_telefone).replace(",", ".") }} leads ainda estão sem telefone. Fontes como o CNPJ identificam a casa,
-  mas não fornecem WhatsApp validado. O telefone chega quando o Google Maps raspa o bairro
-  da casa ({{ bairros_feitos }} de {{ bairros_total }} bairros feitos) ou quando o Instagram acha o WhatsApp na bio. Marque “Só com WhatsApp” para ver só quem já dá para abordar.</div>{% endif %}
+{% if sem_telefone %}<details class="ajuda"><summary>{{ "{:,}".format(sem_telefone).replace(",", ".") }} {{ 'lead sem telefone' if sem_telefone == 1 else 'leads sem telefone' }}. Por quê?</summary>
+  <p>O CNPJ identifica a casa, mas o telefone da Receita não serve para contato. Maps ({{ bairros_feitos }} de {{ bairros_total }} bairros raspados) e Instagram podem completar o WhatsApp. Use “Só com WhatsApp” para ver quem já dá para abordar.</p>
+</details>{% endif %}
 <form class="filtros" method="get" action="/leads">
   <label class="campo">Nome, telefone, @ ou CNPJ<input type="search" name="q" value="{{ filtros.q or '' }}" autocomplete="off" spellcheck="false"></label>
   <label class="campo">Status<select name="status">
@@ -29,17 +31,20 @@ td .fontes { font-size:12px; color:var(--suave); }
     <option value="">Todas</option>
     {% for c, nome in cidades.items() %}<option value="{{ c }}" {{ 'selected' if filtros.cidade == c }}>{{ nome }}</option>{% endfor %}
   </select></label>
-  <label class="campo">Bairro<input name="bairro" value="{{ filtros.bairro or '' }}" autocomplete="off"></label>
-  <label class="campo">Veio de<select name="fonte">
+  <label class="marca"><input type="checkbox" name="whatsapp" value="1" {{ 'checked' if filtros.whatsapp }}>Só com WhatsApp</label>
+  <details class="ajuda"{{ ' open' if filtros.bairro or filtros.fonte or filtros.ordem }}><summary>Mais filtros</summary>
+  <div class="filtros-extras">
+    <label class="campo">Bairro<input name="bairro" value="{{ filtros.bairro or '' }}" autocomplete="off"></label>
+    <label class="campo">Veio de<select name="fonte">
     <option value="">Qualquer fonte</option>
     {% for f in ("maps", "cnpj", "instagram") %}<option value="{{ f }}" {{ 'selected' if filtros.fonte == f }}>{{ f | rotulo }}</option>{% endfor %}
-  </select></label>
-  <label class="campo">Ordem<select name="ordem">
+    </select></label>
+    <label class="campo">Ordem<select name="ordem">
     <option value="">Maior score</option>
     <option value="recentes" {{ 'selected' if filtros.ordem == 'recentes' }}>Mexidos por último</option>
     <option value="nome" {{ 'selected' if filtros.ordem == 'nome' }}>Nome</option>
-  </select></label>
-  <label class="marca"><input type="checkbox" name="whatsapp" value="1" {{ 'checked' if filtros.whatsapp }}>Só com WhatsApp</label>
+    </select></label>
+  </div></details>
   <button class="primario">Filtrar</button>
   {% if filtros %}<a class="botao" href="/leads">Limpar</a>{% endif %}
 </form>

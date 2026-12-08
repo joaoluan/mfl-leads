@@ -115,8 +115,10 @@ def test_telas_e_fluxo(tmp_path, monkeypatch):
     con = db.conectar(caminho)
     criar_lead(con, "Lead UI", "+5551999990009", score=50)
     (lead,) = ids(con)
-    monkeypatch.setattr(cadencia, "config", lambda: {**CFG, "semana_1": 1})
+    monkeypatch.setattr(cadencia, "config", lambda: {**CFG, "semana_1": 2})
     cliente = ui.criar_app(caminho).test_client()
+    assert "Ver mais 10 leads" not in cliente.get("/").get_data(as_text=True)  # só há um lead para duas vagas
+    monkeypatch.setattr(cadencia, "config", lambda: {**CFG, "semana_1": 1})
 
     pagina = cliente.get("/").get_data(as_text=True)
     assert "Lead UI" in pagina and "web.whatsapp.com/send?phone=5551999990009" in pagina
@@ -124,7 +126,7 @@ def test_telas_e_fluxo(tmp_path, monkeypatch):
     whatsapp.registrar_envio(con, lead, "Oi", db.agora(), msg_id="X1")
     assert con.execute("SELECT template_id FROM touch").fetchone()[0] == "pizzaria:1"
     assert "Teto do dia atingido" in cliente.get("/").get_data(as_text=True)
-    assert "Mostrar mais 10 além do teto" in cliente.get("/").get_data(as_text=True)  # teto avisa, não trava
+    assert "Ver mais 10 leads" in cliente.get("/").get_data(as_text=True)  # teto avisa, não trava
 
     whatsapp.processar(con, {"event": "messages.upsert", "data": {
         "key": {"remoteJid": "5551999990009@s.whatsapp.net", "fromMe": False, "id": "R1"},

@@ -28,18 +28,20 @@
 
 <h2>Mudar status</h2>
 <div class="acoes">
-  {% for s in status_ficha if s != "descartado" %}
-  <form method="post" action="/lead/{{ lead.entity_id }}/status"><input type="hidden" name="status" value="{{ s }}">
-    <button {{ 'disabled' if lead.status == s }}>{{ s | rotulo }}</button></form>
-  {% endfor %}
+  <form method="post" action="/lead/{{ lead.entity_id }}/status" class="acoes">
+    <label class="campo">Novo status<select name="status" required>
+      <option value="">Escolha...</option>
+      {% for s in status_ficha if s != "descartado" and s != lead.status %}<option value="{{ s }}">{{ s | rotulo }}</option>{% endfor %}
+    </select></label><button>Atualizar status</button>
+  </form>
 </div>
-<div class="acoes">
+<details class="ajuda"><summary>Descartar ou registrar pedido de saída</summary><div class="acoes">
   <form method="post" action="/lead/{{ lead.entity_id }}/status"><input type="hidden" name="status" value="descartado">
     <select name="motivo" aria-label="Motivo do descarte">{% for m in motivos %}<option value="{{ m }}">{{ m | rotulo }}</option>{% endfor %}</select>
     <button>Descartar</button></form>
   <form method="post" action="/lead/{{ lead.entity_id }}/status" data-confirmar="Pediu SAIR é permanente: o número nunca mais entra na fila. Confirmar?">
     <input type="hidden" name="status" value="opt_out"><button class="perigo">Pediu SAIR</button></form>
-</div>
+</div></details>
 
 <h2>Dados</h2>
 <table class="dados">
@@ -51,6 +53,7 @@
   {% if lead[campo] %}<tr><th>{{ nome }}</th><td>{{ lead[campo] }}</td></tr>{% endif %}
   {% endfor %}
 </table>
+<details class="bloco"{{ ' open' if erro }}><summary>Editar dados</summary>
 <form method="post" action="/lead/{{ lead.entity_id }}/dados" class="acoes" style="align-items:flex-end">
   <label class="campo">Nome<input name="nome" value="{{ lead.nome or '' }}" autocomplete="off"></label>
   <label class="campo">Categoria<input name="categoria" value="{{ lead.categoria or '' }}" placeholder="pizzaria, bar…" autocomplete="off"></label>
@@ -58,8 +61,9 @@
   <label class="campo">WhatsApp<input name="tel1" value="{{ lead.tel1 | fone }}" placeholder="(51) 99999-0000" inputmode="tel" autocomplete="off"></label>
   <button>Salvar dados</button>
 </form>
+</details>
 
-<h2>De onde veio (LGPD)</h2>
+<h2>Origem dos dados</h2>
 <table><tr><th>Fonte</th><th>Link</th><th>Coletado em</th></tr>
 {% for o in origem %}<tr><td>{{ o.source | rotulo }}</td><td>{% if o.url %}<a href="{{ o.url }}" target="_blank" rel="noopener">abrir</a>{% endif %}</td><td>{{ o.captured_at | quando }}</td></tr>
 {% else %}<tr><td colspan="3" class="suave">Sem fonte registrada.</td></tr>{% endfor %}
