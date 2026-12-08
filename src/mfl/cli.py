@@ -6,14 +6,14 @@ import os
 import subprocess
 import time
 import uuid
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from pathlib import Path
 
 import structlog
 import typer
 from dotenv import load_dotenv
 
-from mfl import bairros, cadencia, camofox, cnpj_baixar, cnpj_etl, cnpj_icp, db, ig, maps, ops, resolve, score, evolution, export, log, ui, webhook, whatsapp
+from mfl import bairros, cadencia, camofox, cnpj_baixar, cnpj_etl, cnpj_icp, controle, db, ig, maps, ops, resolve, score, evolution, export, log, ui, webhook, whatsapp
 from mfl.fone import de_jid, para_e164
 
 app = typer.Typer(no_args_is_help=True)
@@ -188,26 +188,10 @@ def cmd_maps_fila(limite: int = typer.Option(5, help="Quantos bairros nesta exec
         _maps_fila(con, limite, cidade, ate)
 
 
-def pendentes_maps(con, hoje: date, cidade: str | None = None) -> list[tuple[str, dict]]:
-    """Nunca raspados primeiro; depois revisita por rendimento: rendeu (>= 10 lugares) volta em 45 dias, vazio em 120."""
-    feitos = {r[0][5:]: r[1] for r in con.execute("SELECT chave, valor FROM estado WHERE chave LIKE 'maps:%'")}
-    rende = {r[0][11:]: int(r[1]) for r in con.execute("SELECT chave, valor FROM estado WHERE chave LIKE 'maps_rende:%'")}
-
-    def vence(chave: str) -> bool:
-        if chave not in feitos:
-            return True
-        dias = 60 if chave not in rende else 45 if rende[chave] >= 10 else 120
-        return feitos[chave] <= (hoje - timedelta(days=dias)).isoformat()
-
-    ordem = {"Porto Alegre": 0, "Novo Hamburgo": 1}
-    return sorted(((k, v) for k, v in bairros.carregar().items() if (cidade is None or v["municipio"] == cidade) and vence(k)),
-                  key=lambda kv: (kv[0] in feitos, ordem.get(kv[1]["municipio"], 2), kv[1]["municipio"], kv[0]))
-
-
 def _maps_fila(con, limite: int, cidade: str | None, ate: str | None = None, agora=None) -> None:
     """Raspa os bairros pendentes no Maps; erro de um bairro não para a noite. O horário limita cada etapa."""
     agora = agora or (lambda: datetime.now(db.FUSO).strftime("%H:%M"))
-    pendentes = pendentes_maps(con, date.today(), cidade)
+    pendentes = controle.pendentes_maps(con, date.today(), cidade)
     falhas, feitos, vazios = [], 0, 0
     for chave, info in pendentes[:limite]:
         if ate and agora() >= ate:

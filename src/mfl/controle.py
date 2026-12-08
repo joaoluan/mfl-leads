@@ -10,7 +10,7 @@ import sqlite3
 import subprocess
 import sys
 import time
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from mfl import bairros
@@ -265,4 +265,20 @@ def progresso_maps(con: sqlite3.Connection, cidade: str | None) -> tuple[list[di
             lista.append({"chave": chave, "nome": info["nome"], "feito": feitos.get(chave, "")})
     lista.sort(key=lambda b: (b["feito"] != "", b["feito"], b["nome"]))  # nunca raspados primeiro
     return sorted(cidades.values(), key=lambda c: (-c["leads"], c["nome"])), lista
+
+
+def pendentes_maps(con: sqlite3.Connection, hoje: date, cidade: str | None = None) -> list[tuple[str, dict]]:
+    """Ordem usada pela coleta noturna e mostrada na tela: inéditos, depois revisitas vencidas."""
+    feitos = {r[0][5:]: r[1] for r in con.execute("SELECT chave, valor FROM estado WHERE chave LIKE 'maps:%'")}
+    rende = {r[0][11:]: int(r[1]) for r in con.execute("SELECT chave, valor FROM estado WHERE chave LIKE 'maps_rende:%'")}
+
+    def vence(chave: str) -> bool:
+        if chave not in feitos:
+            return True
+        dias = 60 if chave not in rende else 45 if rende[chave] >= 10 else 120
+        return feitos[chave] <= (hoje - timedelta(days=dias)).isoformat()
+
+    ordem = {"Porto Alegre": 0, "Novo Hamburgo": 1}
+    return sorted(((k, v) for k, v in bairros.carregar().items() if (cidade is None or v["municipio"] == cidade) and vence(k)),
+                  key=lambda kv: (kv[0] in feitos, ordem.get(kv[1]["municipio"], 2), kv[1]["municipio"], kv[0]))
 

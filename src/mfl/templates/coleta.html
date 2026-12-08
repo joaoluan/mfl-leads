@@ -27,11 +27,12 @@ tr[aria-current] td { background:var(--realce); }
 <table>
   <tr><th>Rotina</th><th>Situação</th><th>Última vez</th><th>Próxima automática</th><th></th></tr>
   {% for r in rotinas %}<tr>
-    <td><b>{{ r.nome }}</b><div class="suave" style="max-width:46ch">{{ r.explica }}</div></td>
+    <td><b>{{ r.nome }}</b><div class="suave" style="max-width:46ch">{{ r.explica }}</div>
+      {% if r.job == 'cnpj' and base_cnpj %}<div class="suave">Última base importada: {{ base_cnpj[5:7] }}/{{ base_cnpj[:4] }}.</div>{% endif %}</td>
     <td>{% if r.situacao == "rodando" %}<span class="chip">Rodando desde {{ r.quando | quando }}</span>{% if r.andamento %}<div class="suave">{{ r.andamento }}</div>{% endif %}
         {% elif r.situacao == "ok" %}<span class="chip bom">Terminou bem</span>
         {% elif r.situacao == "erro" %}<span class="chip ruim">Deu erro</span><div class="suave">{{ r.detalhe[6:] }}</div>
-        {% elif r.situacao == "interrompido" %}<span class="chip ruim">Interrompida</span><div class="suave">O processo parou sem registrar o fim.{% if r.job == 'maps' %} Veja o resumo e o histórico abaixo.{% endif %}</div>
+        {% elif r.situacao == "interrompido" %}<span class="chip ruim">Interrompida</span><div class="suave">O processo parou sem registrar o fim.{% if r.job == 'maps' %} Veja o resumo e o histórico abaixo.{% elif r.job == 'cnpj' %} A base importada acima continua disponível; a rotina tenta novamente no próximo horário.{% endif %}</div>
         {% else %}<span class="suave">Nunca rodou</span>{% endif %}</td>
     <td>{{ r.quando | quando }}</td>
     <td>{{ r.proxima | quando }}</td>
@@ -78,20 +79,27 @@ tr[aria-current] td { background:var(--realce); }
 {% endif %}
 
 <h2 id="maps">Maps por bairro</h2>
+{% if proximo_mapa %}<div class="faixa ok"><b>Próximo bairro na fila automática:</b> {{ proximo_mapa.nome }} ({{ proximo_mapa.municipio }}).
+  <a href="{{ url_for('coleta', cidade=proximo_mapa.municipio) }}#maps">Ver próximos de {{ proximo_mapa.municipio }}</a>.
+  A coleta noturna passa para a próxima cidade com bairros pendentes; o limite é de 20 bairros por noite e nenhum novo começa após 04h.</div>
+{% else %}<div class="faixa ok">Nenhum bairro pendente agora. As revisitas entram na fila quando vencerem.</div>{% endif %}
 <p class="suave" style="max-width:80ch">O Maps é de onde vem quase todo telefone. Cada bairro é dividido em quadradinhos, e em cada um o raspador
   busca comida no Google Maps. Lugar novo vira lead; lugar que já existe (mesmo telefone,
   ou nome e endereço parecidos com o CNPJ) só é completado. Raspar de novo um bairro já feito só acrescenta lugares
-  que apareceram no Maps depois da última vez; os que já estavam são pulados (não duplicam nem são atualizados). O resultado aparece aqui quando o bairro termina.</p>
+  que apareceram no Maps depois da última vez; os que já estavam são pulados (não duplicam nem são atualizados). O resultado aparece aqui quando o bairro termina.
+  Pedir 10 bairros inicia um lote de até 10; o contador só aumenta quando cada bairro termina e é gravado.</p>
 <p class="faixa"><b>Raspar novamente começa a busca do zero.</b> Não retoma a célula ou a página onde parou.
   O arquivo anterior fica preservado e os lugares já gravados não duplicam.
   À noite, nenhum bairro novo começa após 04h; o bairro em andamento pode terminar depois.</p>
 <div class="duas">
   <section aria-label="Cidades">
+    <p class="suave">Cidades com bairros pendentes primeiro. A cidade destacada é só a que você está vendo aqui.</p>
     <table>
-      <tr><th>Cidade</th><th>Bairros raspados</th><th class="n">Leads do Maps</th></tr>
+      <tr><th>Cidade</th><th>Bairros raspados</th><th class="n">Pendentes</th><th class="n">Leads</th></tr>
       {% for c in cidades %}<tr {{ 'aria-current=true' if c.nome == cidade }}>
         <td><a href="/coleta?cidade={{ c.nome | urlencode }}#maps">{{ c.nome }}</a></td>
         <td><span class="suave">{{ c.feitos }} de {{ c.total }}</span><div class="barrinha"><div style="width: {{ (c.feitos / c.total * 100) if c.total else 0 }}%"></div></div></td>
+        <td class="n">{{ c.pendentes }}</td>
         <td class="n">{{ c.leads }}</td>
       </tr>{% endfor %}
     </table>
