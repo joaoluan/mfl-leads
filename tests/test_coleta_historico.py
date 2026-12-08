@@ -58,7 +58,7 @@ def test_resumo_da_interrupcao_distingue_resultados_salvos_e_parcial(coleta):
                                   "invalidos": 1, "arquivo_disponivel": True}
     assert controle.eventos("maps", dados=dados)[0]["evento"] == "Coleta interrompida pelo sistema"
     pagina = ui.criar_app(raiz / "t.db").test_client().get("/coleta").get_data(as_text=True)
-    for texto in ("Última execução do Google Maps", "limite de duração", "Bairro Pendente",
+    for texto in ("Última coleta do Maps", "limite de duração", "Bairro Pendente",
                   "1 ainda não constam no banco", "Não retoma a célula", "Coleta interrompida pelo sistema",
                   "Rotina com erro: maps."):
         assert texto in pagina
