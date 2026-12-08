@@ -2,7 +2,7 @@
 {% block titulo %}Painel{% endblock %}
 {% block corpo %}
 <h1>Painel</h1>
-<p class="sub">Abordagens contam só as mensagens mandadas pela fila. Conversa com quem já respondeu não entra na conta.</p>
+<p class="sub">Resultado das abordagens e andamento da coleta.</p>
 {% if alerta_bloqueio %}<div class="faixa erro">Bloqueio acima de 3% nos últimos 3 dias seguidos. Reduza o ritmo e revise os textos.</div>{% endif %}
 <dl class="fita">
   <div><dt>Abordados hoje</dt><dd>{{ hoje_n }}</dd></div>
@@ -21,19 +21,22 @@
   <div><dt>Perfis do Instagram</dt><dd>{{ esteira.perfis_ig }}<small>visitados de {{ esteira.handles_ig }} achados</small></dd></div>
   <div><dt>Sem WhatsApp ainda</dt><dd>{{ "{:,}".format(esteira.enriquecimento).replace(",", ".") }}<small>esperando Maps ou Instagram</small></dd></div>
 </dl>
+<p class="suave">Veja o andamento e os erros em <a href="/coleta">Coleta</a>.</p>
 
-<h2>Leads por status</h2>
+<details class="bloco"><summary>Leads por status</summary>
 <table><tr><th>Status</th><th class="n">Leads</th></tr>
 {% for s, n in status | dictsort %}<tr><td>{{ s | rotulo }}</td><td class="n">{{ "{:,}".format(n).replace(",", ".") }}</td></tr>{% endfor %}</table>
+</details>
 
 {% for nome, linhas in tabelas.items() %}
-<h2>{{ nome }} (30 dias)</h2>
+<details class="bloco"><summary>{{ nome }} · últimos 30 dias</summary>
 <table><tr><th></th><th class="n">Abordados</th><th class="n">Responderam</th><th class="n">Resposta</th><th class="n">Trial ou cliente</th></tr>
 {% for l in linhas %}<tr><td>{{ l.chave | rotulo }}</td><td class="n">{{ l.enviados }}</td><td class="n">{{ l.responderam }}</td>
   <td class="n">{{ "%.0f" | format(l.responderam / l.enviados * 100) }}%</td><td class="n">{{ l.trials }}</td></tr>
 {% else %}<tr><td colspan="5" class="suave">Sem envios ainda.</td></tr>{% endfor %}</table>
+</details>
 {% endfor %}
-
-<h2>Rotinas automáticas</h2>
-<p class="suave">O que está rodando, os erros e os botões para coletar agora ficam em <a href="/coleta">Coleta</a>.</p>
+<details class="ajuda"><summary>Como os números são contados</summary>
+  <p>Abordagens contam só mensagens mandadas pela fila. Respostas a conversas em andamento não aumentam esse total.</p>
+</details>
 {% endblock %}

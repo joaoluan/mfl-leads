@@ -91,7 +91,7 @@ def test_tela_de_revisao_funde(con, tmp_path):
     caminho = tmp_path / "t.db"
     cliente = ui.criar_app(caminho).test_client()
     tela = cliente.get("/revisao").get_data(as_text=True)
-    assert "Bella Napoli Pizzas" in tela and "veio de" in tela and "Google Maps" in tela and "Porto Alegre" in tela
+    assert "Bella Napoli Pizzas" in tela and "Fonte" in tela and "Google Maps" in tela and "Porto Alegre" in tela
     (rid,) = con.execute("SELECT id FROM revisao").fetchone()
     cliente.post(f"/revisao/{rid}", data={"decisao": "mesmo"})
     assert tuple(con.execute("SELECT place_id, categoria FROM entity WHERE cnpj='22222222000155'").fetchone()) == (

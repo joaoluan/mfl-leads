@@ -1,20 +1,23 @@
 {% extends "base.html" %}
 {% block titulo %}Revisão{% endblock %}
 {% block corpo %}
-<h1>É o mesmo lugar?</h1>
-<p class="sub">Pares com CEP ou nome parecidos. Confira bairro e endereço: redes têm várias unidades com o mesmo nome. “Mesmo lugar” junta os dois num lead só e não tem volta.</p>
+<h1>Revisão de lugares</h1>
+<p class="sub">{{ itens | length }} {{ 'par' if itens | length == 1 else 'pares' }} para decidir. Compare endereço, bairro e telefone antes de juntar fichas.</p>
 {% for p, a, b, fa, fb in itens %}
 <div class="cartao">
-  <div class="suave">semelhança {{ "%.0f" | format(p.score * 100) }}%</div>
+  <b>{{ a.fantasia or a.nome }} × {{ b.fantasia or b.nome }}</b>
+  <div class="suave">Semelhança estimada: {{ "%.0f" | format(p.score * 100) }}%</div>
   <table>
     <tr><th></th><th>Novo</th><th>Já existia</th></tr>
-    <tr><th>veio de</th><td>{% for f in fa %}{{ f | rotulo }}{{ ", " if not loop.last }}{% endfor %}</td><td>{% for f in fb %}{{ f | rotulo }}{{ ", " if not loop.last }}{% endfor %}</td></tr>
-    {% for campo in ["fantasia", "nome", "categoria", "endereco", "bairro", "municipio", "cep", "tel1", "tel2", "cnpj", "site"] %}
-    {% if a[campo] or b[campo] %}<tr><th>{{ campo }}</th><td>{{ a[campo] or "" }}</td><td>{{ b[campo] or "" }}</td></tr>{% endif %}
+    <tr><th>Fonte</th><td>{% for f in fa %}{{ f | rotulo }}{{ ", " if not loop.last }}{% endfor %}</td><td>{% for f in fb %}{{ f | rotulo }}{{ ", " if not loop.last }}{% endfor %}</td></tr>
+    {% for campo, rotulo in [("fantasia", "Nome de fachada"), ("nome", "Nome"), ("categoria", "Tipo"), ("endereco", "Endereço"), ("bairro", "Bairro"), ("municipio", "Cidade"), ("cep", "CEP"), ("tel1", "Telefone"), ("tel2", "Outro telefone"), ("cnpj", "CNPJ"), ("site", "Site")] %}
+    {% if a[campo] or b[campo] %}<tr><th>{{ rotulo }}</th>
+      <td>{{ a[campo] | fone if campo in ('tel1', 'tel2') and a[campo] else a[campo] or '' }}</td>
+      <td>{{ b[campo] | fone if campo in ('tel1', 'tel2') and b[campo] else b[campo] or '' }}</td></tr>{% endif %}
     {% endfor %}
   </table>
   <div class="acoes">
-    <form method="post" action="/revisao/{{ p.id }}"><input type="hidden" name="decisao" value="mesmo"><button class="primario">Mesmo lugar</button></form>
+    <form method="post" action="/revisao/{{ p.id }}" data-confirmar="Juntar as fichas não pode ser desfeito. Confirme que é o mesmo estabelecimento."><input type="hidden" name="decisao" value="mesmo"><button class="primario">Mesmo lugar</button></form>
     <form method="post" action="/revisao/{{ p.id }}"><input type="hidden" name="decisao" value="diferente"><button>Lugares diferentes</button></form>
   </div>
 </div>

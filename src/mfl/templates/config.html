@@ -31,7 +31,7 @@ details.avancado { margin-top:24px; } details.avancado summary { cursor:pointer;
 </style>
 
 <h1>Textos e regras</h1>
-<p class="sub">As regras mudam como a fila escolhe e pontua os leads. Os textos são as mensagens que você manda.</p>
+<p class="sub">Escolha uma regra ou um texto para editar.</p>
 <div class="ajustes">
   <aside aria-label="Escolher o que editar">
     {% for grupo, itens in menu %}<h3>{{ grupo }}</h3>
@@ -75,7 +75,7 @@ details.avancado { margin-top:24px; } details.avancado summary { cursor:pointer;
     {% for c in campos if not c.avancado and c.tipo != "pontos" and c.chave != "score.categorias_clientes" and c.chave != "score.municipios_perto" %}{{ campo(c) }}{% endfor %}
     {% if pesos %}
     <h2>Pontos por sinal</h2>
-    <p class="sub">Cada sinal encontrado soma (ou tira) estes pontos. Use número negativo para sinais que afastam o lead.</p>
+    <p class="suave">Valores negativos reduzem a prioridade do lead.</p>
     {% for c in pesos %}{{ campo(c) }}{% endfor %}
     <h2>Quem ganha “Categoria de cliente” e “Perto da base”</h2>
     {% for c in campos if c.chave in ("score.categorias_clientes", "score.municipios_perto") %}{{ campo(c) }}{% endfor %}
@@ -93,9 +93,9 @@ details.avancado { margin-top:24px; } details.avancado summary { cursor:pointer;
 
   {% else %}
   {% for e in erros_texto %}<div class="faixa erro">{{ e }}</div>{% endfor %}
-  <p class="suave">Escreva duas ou três versões do texto e separe cada uma por uma linha só com <code>---</code>. A fila alterna entre elas.
-    Campos que o sistema preenche: <code>{nome}</code>, <code>{bairro}</code>, <code>{horario}</code>.
+  <p class="suave">Separe versões com uma linha <code>---</code>. A fila alterna entre elas.
     {% if arquivo not in ("interesse", "preco", "ja_tenho") %}Toda versão precisa dizer como sair (“responde SAIR”).{% endif %}</p>
+  <details class="ajuda"><summary>Campos preenchidos automaticamente</summary><p><code>{nome}</code>, <code>{bairro}</code> e <code>{horario}</code>.</p></details>
   <form method="post" id="editor">
     <input type="hidden" name="arquivo" value="{{ arquivo }}">
     <textarea name="conteudo" aria-label="Texto: {{ titulo }}" spellcheck="true">{{ conteudo }}</textarea>
