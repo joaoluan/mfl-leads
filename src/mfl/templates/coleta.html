@@ -103,6 +103,7 @@ tr[aria-current] td { background:var(--realce); }
       {% if r.job == 'cnpj' and base_cnpj %}<div class="suave">Última base importada: {{ base_cnpj[5:7] }}/{{ base_cnpj[:4] }}</div>{% endif %}
       <details class="ajuda"><summary>O que faz</summary><p>{{ r.explica }}</p></details></td>
     <td>{% if r.situacao == "rodando" %}<span class="chip">Rodando desde {{ r.quando | quando }}</span>{% if r.andamento %}<div class="suave">{{ r.andamento }}</div>{% endif %}
+        {% elif r.job == 'cnpj' and r.situacao == 'ok' and aguardando_cnpj %}<span class="chip">Aguardando publicação do mês</span><div class="suave">A base anterior continua disponível. Verifica de novo no próximo horário.</div>
         {% elif r.situacao == "ok" %}<span class="chip bom">Terminou bem</span>
         {% elif r.situacao == "erro" %}<span class="chip ruim">Deu erro</span><div class="suave">{{ r.detalhe[6:] }}</div>
         {% elif r.situacao == "interrompido" %}<span class="chip ruim">Interrompida</span><div class="suave">O processo parou sem registrar o fim.{% if r.job == 'cnpj' %} A base anterior continua disponível; a rotina tenta novamente no próximo horário.{% endif %}</div>

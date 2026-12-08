@@ -35,3 +35,8 @@ Telas: fila do dia, ficha (/lead/<id>), respostas, painel e config (tetos, pesos
 
 Timer das **00h00** (`mfl maps-noturno`): Maps por bairro, até 20 bairros, sem iniciar bairro novo depois das 04h.
 Instagram roda às 04h e score/backup às 05h. O iFood não é raspado: "vende no iFood" vem dos links e menções no Maps/Instagram.
+
+O CNPJ consulta a publicação do mês às 23h. Se ainda não saiu, mantém a última base importada e tenta no dia seguinte.
+Quando sair, retoma downloads parciais e reutiliza ZIPs completos; só apaga os ZIPs após importar o mês e recalcular o score.
+Para aplicar o recorte atual ao Parquet que já está no disco, sem baixar nada, use `uv run mfl cnpj-icp`.
+Na carga mensal, registros CNPJ alterados são atualizados; campos corrigidos manualmente são preservados.

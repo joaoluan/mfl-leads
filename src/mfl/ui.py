@@ -294,11 +294,13 @@ def criar_app(caminho_db: Path | None = None) -> Flask:
             c["pendentes"] = sum(info["municipio"] == c["nome"] for _, info in pendentes)
         rotinas = controle.rotinas(con())
         base_cnpj = con().execute("SELECT valor FROM estado WHERE chave='cnpj_mes'").fetchone()
+        aguardando_cnpj = con().execute("SELECT valor FROM estado WHERE chave='cnpj_aguardando'").fetchone()
         registros_maps = controle.registros("maps")
         resumo_maps = controle.resumo_maps(con(), registros_maps)
         return render_template("coleta.html", rotinas=rotinas, cidades=cidades, cidade=cidade, bairros_cidade=lista,
                                proximo_mapa=pendentes[0][1] if pendentes else None,
                                base_cnpj=base_cnpj[0] if base_cnpj else None,
+                               aguardando_cnpj=bool(aguardando_cnpj and aguardando_cnpj[0] == hoje().strftime("%Y-%m")),
                                log=log, logs=controle.LOGS,
                                eventos=controle.eventos(log, dados=registros_maps if log == "maps" else None),
                                resumo_maps=resumo_maps,

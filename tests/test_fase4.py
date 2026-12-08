@@ -1,3 +1,4 @@
+import json
 import zipfile
 
 import pytest
@@ -82,11 +83,25 @@ def test_ingestao_idempotente_e_enriquecimento(amostra, tmp_path):
     con = db.conectar(tmp_path / "t.db")
     linhas = cnpj_icp.consultar(destino, CFG, ["subway"])
     assert cnpj_icp.ingerir(con, linhas, "teste")["novos"] == 3
-    assert cnpj_icp.ingerir(con, linhas, "teste") == {"novos": 0, "repetidos": 3}
+    assert cnpj_icp.ingerir(con, linhas, "teste") == {"novos": 0, "atualizados": 0, "repetidos": 3}
     rows = [tuple(r) for r in con.execute("SELECT status, tel1, tel2, municipio FROM entity WHERE fantasia <> 'SUBWAY CENTRO'"
                                           " ORDER BY cnpj")]
     assert rows == [("enriquecimento", None, "+555133334444", "PORTO ALEGRE"),
                     ("enriquecimento", None, "+5551985711759", "PORTO ALEGRE")]
+
+
+def test_atualizacao_mensal_preserva_correcao_manual_e_atualiza_sinais(amostra, tmp_path):
+    destino, _ = amostra
+    con = db.conectar(tmp_path / "t.db")
+    linha = cnpj_icp.consultar(destino, CFG, [])[0]
+    cnpj_icp.ingerir(con, [linha], "mes1")
+    con.execute("UPDATE entity SET nome='Nome corrigido' WHERE cnpj=?", (linha["cnpj"],))
+    nova = {**linha, "fantasia": "CANTINA NOVA", "endereco": "RUA B 20", "filiais": 2}
+    assert cnpj_icp.ingerir(con, [nova], "mes2") == {"novos": 0, "atualizados": 1, "repetidos": 0}
+    lead = con.execute("SELECT nome, fantasia, endereco FROM entity WHERE cnpj=?", (linha["cnpj"],)).fetchone()
+    assert tuple(lead) == ("Nome corrigido", "CANTINA NOVA", "RUA B 20")
+    fonte = con.execute("SELECT raw_json FROM source_record WHERE source='cnpj' AND source_key=?", (linha["cnpj"],)).fetchone()
+    assert json.loads(fonte[0])["filiais"] == 2
 
 
 def test_recorte_real_esta_bem_formado():
