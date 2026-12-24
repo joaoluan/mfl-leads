@@ -163,7 +163,7 @@ Planos: Start R$149, Pro R$299, Gestor R$499. Sem contrato mínimo, sem taxa de 
 Fundador tem 15 anos de gestão de restaurantes em Porto Alegre. WhatsApp comercial:
 +55 51 98571-1759.
 
-Oferta de entrada: 30 dias grátis. O CTA é trial, não demonstração.
+Oferta de entrada: 7 dias grátis. O CTA é trial, não demonstração.
 Empurrar Start e Pro. Gestor é upsell e exige hardware no cliente.
 
 Objetivo do sistema: produzir, toda semana, uma fila de 40 a 60 donos de estabelecimentos de
@@ -336,7 +336,7 @@ Toda transição grava `atualizado_em`. `opt_out` é irreversível sem ação ma
 
 ### 13. Cadência
 
-D0: mensagem com o sinal, pergunta fechada, oferta de 30 dias grátis.
+D0: mensagem com o sinal, pergunta fechada, oferta de 7 dias grátis.
 D3: dado curto, sem apresentação.
 D7: oferta de conversa de 15 min com horário específico.
 D10 sem resposta: `frio`, volta em 60 dias.

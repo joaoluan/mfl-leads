@@ -473,7 +473,7 @@ A resposta do lead é classificada por palavra-chave (`src/mfl/classifica.py`, p
 | 5 | `interesse` | "tenho interesse", "quero", "como funciona", "me explica", "pode ser", "bora", "vamos", "testar", "manda", "sim", "claro" | Respondeu | `interesse` |
 | — | `outro` | nada casou | não muda | nenhuma |
 
-Responda primeiro à dúvida. Se fizer sentido para a casa, convide a testar o Start ou o Pro por 30 dias.
+Responda primeiro à dúvida. Se fizer sentido para a casa, convide a testar o Start ou o Pro por 7 dias.
 
 ### Quando tem interesse (`cfg/mensagens/interesse.md`)
 
@@ -491,7 +491,7 @@ Quando precisa de uma pessoa, avisa a equipe e lembra se o cliente continua espe
 Junto disso, tem cardápio digital com QR Code, reservas, avaliações, fidelidade e fila de espera. No Pro, também tem delivery, retirada e encomendas pelo site, com pagamento online.
 Aqui dá pra conhecer melhor: https://www.myfoodlink.com.br/?origem=prospeccao
 
-O que tu quer ver primeiro na rotina da tua casa? Se fizer sentido, te ajudo a configurar e tu pode testar por 30 dias grátis, sem contrato mínimo.
+O que tu quer ver primeiro na rotina da tua casa? Se fizer sentido, te ajudo a configurar e tu pode testar por 7 dias grátis, sem contrato mínimo.
 ```
 
 ### Quando pergunta preço (`cfg/mensagens/preco.md`)
@@ -506,7 +506,7 @@ O que tu quer ver primeiro na rotina da tua casa? Se fizer sentido, te ajudo a c
 O Start fica R$ 149 por mês. Inclui atendimento automático no teu WhatsApp, contatos com histórico e alertas pra equipe, além de cardápio digital com QR Code, reservas, avaliações, fidelidade e fila de espera. As respostas da equipe podem ser usadas pelo bot depois de aprovadas.
 O Pro fica R$ 299 por mês. Tem tudo do Start e também delivery, retirada e encomendas pelo site, com pagamento online.
 
-São 30 dias grátis pra testar, sem taxa de implantação e sem contrato mínimo. Tu quer começar automatizando o atendimento ou receber pedidos pelo site também?
+São 7 dias grátis pra testar, sem taxa de implantação e sem contrato mínimo. Tu quer começar automatizando o atendimento ou receber pedidos pelo site também?
 ```
 
 ### Quando já tem sistema (`cfg/mensagens/ja_tenho.md`)
